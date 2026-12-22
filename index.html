@@ -32,7 +32,7 @@
   "name": "Mogz",
   "operatingSystem": "Android 8.0+",
   "applicationCategory": "MusicApplication",
-  "softwareVersion": "1.9",
+  "softwareVersion": "2.0",
   "fileSize": "1.8MB",
   "downloadUrl": "https://sbsvsuaj.github.io/syncwave/Mogz.apk",
   "description": "Synced music rooms for Android: create a room, share the code or QR, and every phone plays the same song in sync. Full-song search, YouTube link play, DJ panel, karaoke lyrics, autoplay related songs and room chat.",
@@ -90,6 +90,14 @@ details p{color:var(--muted);margin-top:8px}
 footer{border-top:1px solid var(--line);padding:34px 0 44px;text-align:center;color:var(--dim);font-size:.92rem}
 footer p{margin:6px 0}
 @media (prefers-reduced-motion:reduce){.hero img.appicon,.bars span{animation:none}}
+.invite{display:none;margin:26px auto 0;max-width:680px;background:linear-gradient(160deg,#2a1454,var(--card));border:2px solid var(--purple);border-radius:24px;padding:30px 24px;text-align:center;box-shadow:0 18px 50px rgba(124,58,237,.45)}
+.invite.show{display:block}
+.invite h2{margin-bottom:6px}
+.invite .roomcode{font-size:clamp(2.6rem,10vw,3.6rem);font-weight:900;letter-spacing:.18em;margin:10px 0 4px;color:#fff}
+.invite p{color:var(--muted)}
+.invite .btnrow{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:20px}
+.invite .ghost{display:inline-block;background:transparent;border:2px solid var(--purple);color:var(--text);text-decoration:none;font-weight:800;font-size:1.05rem;padding:15px 30px;border-radius:999px;cursor:pointer;font-family:inherit}
+.invite .note{margin-top:16px;font-size:.95rem;color:var(--dim)}
 </style>
 </head>
 <body>
@@ -101,12 +109,25 @@ footer p{margin:6px 0}
 </header>
 
 <main>
+  <div class="wrap">
+    <div class="invite" id="invite" role="region" aria-label="Room invite">
+      <h2>🎉 You're invited to a Mogz room!</h2>
+      <p>Your friend is waiting. Room code:</p>
+      <div class="roomcode" id="inviteCode">------</div>
+      <div class="btnrow">
+        <a class="btn" id="inviteOpen" href="#">▶ Open in Mogz</a>
+        <button class="ghost" id="inviteCopy" type="button">📋 Copy code</button>
+      </div>
+      <p class="note" id="inviteNote">Already have Mogz? Tap <strong>Open in Mogz</strong> to join instantly.</p>
+      <p class="note">Don't have the app yet? <a href="Mogz.apk" download><strong>Download Mogz</strong></a>, install it, then enter code <strong id="inviteCode2">------</strong> — or scan the QR again.</p>
+    </div>
+  </div>
   <div class="wrap hero">
     <img class="appicon" src="assets/mogz-logo.png" alt="Mogz app icon — purple liquid wave with play button">
     <h1>Every phone.<br><span class="grad">One song. In sync.</span></h1>
     <p class="tagline">Create a music room, share the code or QR, and all your friends' phones play the same song together — perfectly synced, wherever they are.</p>
     <a class="btn" href="Mogz.apk" download>⬇ Download for Android — Free</a>
-    <p class="meta">Version 1.9 (v10) · 1.8 MB · Android 8.0 or newer · No account needed</p>
+    <p class="meta">Version 2.0 (v11) · 1.8 MB · Android 8.0 or newer · No account needed</p>
     <div class="bars" aria-hidden="true">
       <span style="animation-delay:0s"></span><span style="animation-delay:.12s"></span><span style="animation-delay:.24s"></span><span style="animation-delay:.36s"></span><span style="animation-delay:.48s"></span><span style="animation-delay:.36s"></span><span style="animation-delay:.24s"></span><span style="animation-delay:.12s"></span><span style="animation-delay:0s"></span>
     </div>
@@ -192,7 +213,7 @@ footer p{margin:6px 0}
       <h2>Ready to sync?</h2>
       <p class="sub">Download Mogz, create your room, and flex it in front of your friends.</p>
       <a class="btn" href="Mogz.apk" download>⬇ Download Mogz for Android</a>
-      <p class="meta">Version 1.9 · 1.8 MB · Free</p>
+      <p class="meta">Version 2.0 · 1.8 MB · Free</p>
     </div>
   </section>
 </main>
@@ -204,5 +225,52 @@ footer p{margin:6px 0}
     <p>Open Mogz and listen for the pluh. 🔊</p>
   </div>
 </footer>
+<script>
+(function () {
+  var params = new URLSearchParams(window.location.search);
+  var code = params.get('room') || '';
+  // Only a real 6-digit room code is ever used; anything else = normal page.
+  if (!/^\d{6}$/.test(code)) return;
+  var box = document.getElementById('invite');
+  document.getElementById('inviteCode').textContent = code;
+  document.getElementById('inviteCode2').textContent = code;
+  var deepLink = 'syncwave://join?room=' + code;
+  document.getElementById('inviteOpen').href = deepLink;
+  box.classList.add('show');
+  document.title = 'Join Mogz room ' + code + ' — Mogz';
+  document.getElementById('inviteCopy').addEventListener('click', function () {
+    var btn = this;
+    function done() { btn.textContent = '✅ Copied!'; setTimeout(function(){ btn.textContent = '📋 Copy code'; }, 2000); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(done, done);
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = code; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta); done();
+    }
+  });
+  // Auto-open the app once (Android only). If Mogz isn't installed the
+  // browser stays on this page with the download + code — that's the fallback.
+  var isAndroid = /Android/i.test(navigator.userAgent);
+  var triedKey = 'mogzInviteTried_' + code;
+  var alreadyTried = false;
+  try { alreadyTried = sessionStorage.getItem(triedKey) === '1'; } catch (e) {}
+  if (isAndroid && !alreadyTried) {
+    try { sessionStorage.setItem(triedKey, '1'); } catch (e) {}
+    var appOpened = false;
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) appOpened = true;
+    });
+    setTimeout(function () { window.location.href = deepLink; }, 700);
+    setTimeout(function () {
+      if (!appOpened && !document.hidden) {
+        document.getElementById('inviteNote').innerHTML =
+          'Mogz didn\'t open automatically — tap <strong>Open in Mogz</strong> above, or download the app below and enter the code.';
+      }
+    }, 3000);
+  }
+})();
+</script>
 </body>
 </html>
