@@ -1,5 +1,4 @@
 User-agent: *
 Allow: /
 
-# TODO after publishing: replace sbsvsuaj with the real GitHub username
 Sitemap: https://sbsvsuaj.github.io/syncwave/sitemap.xml
